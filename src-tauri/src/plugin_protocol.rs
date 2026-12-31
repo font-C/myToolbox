@@ -21,7 +21,9 @@ pub fn asset_base() -> String {
 
 /// 插件页面的严格 CSP。connect-src 刻意不放行任何远程地址：
 /// v1 插件无网络权限，必须离线自足。
-const PLUGIN_HTML_CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'";
+// script-src 含 'wasm-unsafe-eval'：仅放行 WebAssembly 模块编译（离线抠图模型需要），
+// 不放行 JS eval / Function 构造。
+const PLUGIN_HTML_CSP: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'";
 
 fn mime_for(path: &str) -> (&'static str, bool) {
     // (MIME, 是否文本)

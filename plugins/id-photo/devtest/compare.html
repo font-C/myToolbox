@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8" /><title>边缘细化对比</title>
+<style>body{margin:0;background:#222;color:#fff;font:14px sans-serif;display:flex;gap:16px;padding:16px}figure{margin:0}figcaption{margin-bottom:8px}canvas{display:block;border:1px solid #555}</style>
+</head>
+<body>
+<figure><figcaption>原算法（硬阈值 + 全局羽化）</figcaption><canvas id="old" width="300" height="400"></canvas></figure>
+<figure><figcaption>细化后（去毛刺 + 软 alpha + 去溢色）</figcaption><canvas id="new" width="300" height="400"></canvas></figure>
+<script type="module">
+import { cutOut } from '../src/bgRemove.js'
+import { renderPhoto } from '../src/imaging.js'
+
+const src = document.createElement('canvas')
+src.width = 300; src.height = 400
+const ctx = src.getContext('2d')
+ctx.fillStyle = '#438edb'; ctx.fillRect(0, 0, 300, 400)
+// 模拟头发丝 + 人像
+ctx.fillStyle = 'rgb(230,180,150)'
+ctx.beginPath(); ctx.ellipse(150, 190, 62, 82, 0, 0, Math.PI * 2); ctx.fill()
+ctx.strokeStyle = 'rgb(60,40,30)'; ctx.lineWidth = 2
+for (let i = 0; i < 36; i++) {
+  const a = (i / 36) * Math.PI * 2
+  ctx.beginPath()
+  ctx.moveTo(150 + 62 * Math.cos(a), 190 + 82 * Math.sin(a))
+  ctx.lineTo(150 + 68 * Math.cos(a + 0.02), 190 + 88 * Math.sin(a + 0.02))
+  ctx.stroke()
+}
+// 孤立噪点毛刺
+for (const [dx, dy] of [[220, 90], [235, 110], [78, 310], [60, 120], [240, 300]]) ctx.fillRect(dx, dy, 2, 2)
+
+for (const [id, refine] of [['old', 0], ['new', 3]]) {
+  const cut = cutOut(src, { sampleColor: [67, 142, 219], tolerance: 45, softness: 1, edgeRefine: refine })
+  const out = renderPhoto({ source: src, cutCanvas: cut.canvas, targetW: 300, targetH: 400, bgColor: '#d9001b', replaceBg: true })
+  document.getElementById(id).getContext('2d').drawImage(out, 0, 0)
+}
+window.__done = true
+</script>
+</body>
+</html>

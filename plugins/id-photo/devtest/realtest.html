@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>真实照片换底测试</title></head>
+<body>
+<script type="module">
+import { cutOut, estimateBackground } from '../src/bgRemove.js'
+import { segmentPerson } from '../src/segmenter.js'
+import { loadImage, toWorkingCanvas, renderPhoto } from '../src/imaging.js'
+
+window.__run = async ({ dataUrl, bgColor, tolerance, softness, edgeRefine, mode }) => {
+  const img = await loadImage(dataUrl)
+  const src = toWorkingCanvas(img, 1200)
+  const srcData = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, src.width, src.height)
+  const autoBg = estimateBackground(srcData)
+  const opts = { tolerance, softness, edgeRefine }
+  const cut = mode === 'ai'
+    ? (await segmentPerson(src, opts)).canvas
+    : cutOut(src, { ...opts, sampleColor: null }).canvas
+  const photo = renderPhoto({
+    source: src,
+    cutCanvas: cut,
+    targetW: src.width,
+    targetH: src.height,
+    bgColor,
+    replaceBg: true,
+  })
+  return {
+    autoBg,
+    result: photo.toDataURL('image/png'),
+    cut: cut.toDataURL('image/png'),
+    w: src.width,
+    h: src.height,
+  }
+}
+window.__ready = true
+</script>
+</body>
+</html>

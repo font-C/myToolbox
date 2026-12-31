@@ -184,6 +184,16 @@ const G = {
       <rect x="145" y="126" width="50" height="12" rx="6"/>
       <rect x="161" y="150" width="34" height="12" rx="6"/>
     </g>`,
+  // 证件照：相纸卡片 + 人像头肩 + 换底色圆点
+  idPhoto: `
+    <rect x="46" y="30" width="148" height="180" rx="16" fill="#fff"/>
+    <rect x="66" y="50" width="108" height="140" rx="8" fill="#38bdf8"/>
+    <circle cx="120" cy="98" r="26" fill="#fff"/>
+    <path d="M72 190 Q120 138 168 190 Z" fill="#fff"/>
+    <circle cx="192" cy="52" r="18" fill="#fb7185" stroke="#fff" stroke-width="5"/>
+    <circle cx="46" cy="200" r="15" fill="#fbbf24" stroke="#fff" stroke-width="5"/>
+    <path d="M186 178 l12 -12 12 12" stroke="#0f172a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="192" y="170" width="12" height="30" rx="6" fill="#0f172a"/>`,
 }
 
 // 每个插件：渐变配色 + 图形组合
@@ -205,6 +215,7 @@ const ICONS = {
   'pic-merge': { from: '#0369a1', to: '#38bdf8', body: G.picMerge },
   'course-scheduler': { from: '#1e3a8a', to: '#3b82f6', body: G.scheduler },
   'file-diff': { from: '#3f6212', to: '#a3e635', body: G.fileDiff },
+  'id-photo': { from: '#1d4ed8', to: '#60a5fa', body: G.idPhoto },
 }
 
 function svgFor(id) {

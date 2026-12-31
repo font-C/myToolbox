@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title> MediaPipe 人像分割测试</title></head>
+<body>
+<script type="module">
+import { FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision'
+import { loadImage, toWorkingCanvas, renderPhoto } from '../src/imaging.js'
+
+let seg = null
+async function getSegmenter() {
+  if (seg) return seg
+  const vision = await FilesetResolver.forVisionTasks('../mediapipe/wasm')
+  seg = await ImageSegmenter.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath: '../models/selfie_segmenter.tflite',
+      delegate: 'CPU',
+    },
+    runningMode: 'IMAGE',
+    outputCategoryMask: false,
+    outputConfidenceMasks: true,
+  })
+  return seg
+}
+
+window.__probe = async () => {
+  const s = await getSegmenter()
+  return { ready: !!s, masks: s.getConfidenceMasks ? true : false }
+}
+
+window.__run = async ({ dataUrl, bgColor = '#438EDB' }) => {
+  const s = await getSegmenter()
+  const img = await loadImage(dataUrl)
+  const src = toWorkingCanvas(img, 1200)
+  const res = s.segment(img)
+  const masks = res.confidenceMasks || []
+  if (!masks.length) throw new Error('no confidence masks')
+  // 取 person 通道（通常最后一 mask，或唯一 mask）
+  const cm = masks[masks.length - 1]
+  const mw = cm.width, mh = cm.height
+  const mdata = cm.getAsFloat32Array()
+  const corner = [mdata[0], mdata[mw - 1], mdata[(mh - 1) * mw], mdata[mh * mw - 1]]
+  const center = mdata[((mh >> 1) * mw) + (mw >> 1)]
+
+  // 将软 mask 缩放到源图尺寸，作为 alpha
+  const maskCv = document.createElement('canvas')
+  maskCv.width = mw; maskCv.height = mh
+  const mCtx = maskCv.getContext('2d')
+  const mImg = mCtx.createImageData(mw, mh)
+  for (let i = 0; i < mw * mh; i++) {
+    const v = Math.max(0, Math.min(1, mdata[i]))
+    mImg.data[i * 4] = mImg.data[i * 4 + 1] = mImg.data[i * 4 + 2] = 255
+    mImg.data[i * 4 + 3] = Math.round(v * 255)
+  }
+  mCtx.putImageData(mImg, 0, 0)
+  const alphaCv = document.createElement('canvas')
+  alphaCv.width = src.width; alphaCv.height = src.height
+  const aCtx = alphaCv.getContext('2d')
+  aCtx.drawImage(maskCv, 0, 0, src.width, src.height)
+
+  // 用 alpha 合成到目标底色
+  const out = document.createElement('canvas')
+  out.width = src.width; out.height = src.height
+  const oCtx = out.getContext('2d')
+  oCtx.fillStyle = bgColor
+  oCtx.fillRect(0, 0, out.width, out.height)
+  const cut = document.createElement('canvas')
+  cut.width = src.width; cut.height = src.height
+  const cCtx = cut.getContext('2d')
+  cCtx.drawImage(src, 0, 0)
+  cCtx.globalCompositeOperation = 'destination-in'
+  cCtx.drawImage(alphaCv, 0, 0)
+  oCtx.drawImage(cut, 0, 0)
+
+  return {
+    maskCount: masks.length,
+    corner, center,
+    result: out.toDataURL('image/png'),
+    mask: maskCv.toDataURL('image/png'),
+  }
+}
+window.__ready = true
+</script>
+</body>
+</html>
