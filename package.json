@@ -12,6 +12,7 @@
     "build": "vite build",
     "build:plugins": "node scripts/build-plugin.mjs",
     "build:all": "npm run build && npm run build:plugins",
+    "build:app": "npm run build && cargo build --manifest-path src-tauri/Cargo.toml --release --features tauri/custom-protocol",
     "preview": "vite preview",
     "tauri": "tauri",
     "new-plugin": "node scripts/new-plugin.mjs"
